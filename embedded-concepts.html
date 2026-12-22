@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Embedded Concepts, Step by Step</title>
+<style>
+:root{
+  --bg:#0b1519; --panel:#101f25; --block:#132830; --line:#2b4954; --ink:#e3eef0; --dim:#93abb3;
+  --cyan:#4cc4ea; --amber:#f5a83c; --green:#3fd08f; --red:#ff6b61;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Roboto Mono",monospace;
+}
+*{box-sizing:border-box}
+html{color-scheme:dark;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--sans)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:12px 14px 20px}
+h1{font-size:18px;margin:4px 0 12px;font-weight:650}
+.tabs{display:flex;border-bottom:1px solid var(--line);margin-bottom:12px}
+.tabs button{flex:1;background:none;border:0;border-bottom:3px solid transparent;padding:11px 4px;min-height:44px;color:var(--dim);font-weight:600}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--cyan)}
+.main{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);grid-template-areas:"narr" "stage" "side"}
+.narr{grid-area:narr;min-height:176px}
+.narr .count{color:var(--cyan);font-size:13px;font-weight:600}
+.narr h2{font-size:18px;line-height:1.25;margin:2px 0 6px}
+.narr p{margin:0 0 6px}
+.narr b{color:var(--dim);font-weight:600}
+.stage{grid-area:stage;background-color:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px;
+  background-image:radial-gradient(#1c343d 1px,transparent 1px);background-size:16px 16px}
+.stage svg{display:block;width:100%;height:auto;max-height:calc(100vh - 150px);min-height:300px}
+.side{grid-area:side}
+.side h3{font-size:14px;margin:16px 0 8px;color:var(--dim);font-weight:600}
+.toggles{display:grid;gap:8px}
+.toggle{display:flex;gap:12px;align-items:center;text-align:left;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:48px}
+.toggle .sw{flex:none;width:38px;height:22px;border-radius:11px;background:#2b4954;position:relative;transition:background .15s}
+.toggle .sw::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:var(--ink);transition:transform .15s}
+.toggle[aria-checked=true]{border-color:var(--tc)}
+.toggle[aria-checked=true] .sw{background:var(--tc)}
+.toggle[aria-checked=true] .sw::after{transform:translateX(16px);background:var(--bg)}
+.toggle strong{display:block;font-weight:600}
+.toggle small{color:var(--dim);font-size:13px;display:block}
+.steps{list-style:none;margin:0;padding:0}
+.steps button{display:flex;gap:10px;width:100%;text-align:left;background:none;border:0;border-left:2px solid var(--line);padding:8px 12px;min-height:40px;color:var(--dim)}
+.steps button[aria-current=step]{border-color:var(--cyan);color:var(--ink);font-weight:600}
+.legend{display:grid;gap:6px;font-size:13px;color:var(--dim)}
+.legend span::before{content:"";display:inline-block;width:16px;height:4px;border-radius:2px;background:var(--c);margin-right:8px;vertical-align:middle}
+.note{font-size:13px;color:var(--dim);margin:0}
+.dock{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:8px 0 calc(8px + env(safe-area-inset-bottom));margin-top:12px;z-index:2}
+.bar{height:3px;background:var(--line);border-radius:2px;margin-bottom:8px;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--cyan);transform-origin:left;transform:scaleX(0)}
+.ctl{display:grid;grid-template-columns:1fr 1.2fr 1fr 1fr;gap:8px}
+.ctl button{min-height:46px;border:1px solid var(--line);border-radius:8px;background:var(--block);font-weight:600;padding:0 4px;font-size:14px;white-space:nowrap}
+.ctl button:disabled{opacity:.4;cursor:default}
+.ctl #play{background:var(--cyan);border-color:var(--cyan);color:#06222c}
+@media (min-width:860px){
+  .main{grid-template-columns:minmax(0,1.25fr) minmax(300px,1fr);grid-template-areas:"stage narr" "stage side";grid-template-rows:auto 1fr;gap:8px 28px}
+  .narr{min-height:200px;font-size:16px}.narr h2{font-size:22px}
+  .stage{align-self:start}
+  .stage svg{max-height:calc(100vh - 220px)}
+  .ctl{max-width:560px;margin:0 auto}
+  h1{font-size:20px}
+}
+svg text{font-family:var(--sans);font-size:12px;fill:var(--ink)}
+svg .m{font-family:var(--mono)}
+svg .d{fill:var(--dim)}
+svg .t{font-size:13px;font-weight:650}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Embedded concepts, step by step</h1>
+  <div class="tabs" role="tablist" aria-label="Modules" id="tabs"></div>
+  <main class="main" id="panel" role="tabpanel">
+    <section class="narr" aria-live="polite">
+      <div class="count" id="count"></div>
+      <h2 id="title"></h2>
+      <p><b>What:</b> <span id="what"></span></p>
+      <p><b>Why:</b> <span id="why"></span></p>
+    </section>
+    <div class="stage"><svg id="svg" role="img" xmlns="http://www.w3.org/2000/svg"></svg></div>
+    <aside class="side">
+      <h3>Try a scenario</h3>
+      <div class="toggles" id="toggles"></div>
+      <h3>Steps</h3>
+      <ol class="steps" id="steps"></ol>
+      <h3>Colors</h3>
+      <div class="legend">
+        <span style="--c:var(--cyan)">Control flow and data</span>
+        <span style="--c:var(--amber)">Flash erase or write</span>
+        <span style="--c:var(--green)">Verified or unlocked</span>
+        <span style="--c:var(--red)">Tampering, fault or denied</span>
+      </div>
+      <h3>Simplified here</h3>
+      <p class="note" id="note"></p>
+    </aside>
+  </main>
+  <div class="dock">
+    <div class="bar"><i id="bar"></i></div>
+    <div class="ctl">
+      <button id="back">Step Back</button><button id="play">Play</button><button id="next">Step Next</button><button id="reset">Reset</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---------- drawing helpers: every scene is a pure function of (step, t, flags) ---------- */
+const C={cyan:'#4cc4ea',amber:'#f5a83c',green:'#3fd08f',red:'#ff6b61',line:'#2b4954',block:'#132830',dim:'#93abb3',ink:'#e3eef0',bg:'#0b1519',off:'#0e1b20'};
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const seg=(t,a,b)=>clamp((t-a)/(b-a));
+const hex=(v,n=2)=>'0x'+v.toString(16).toUpperCase().padStart(n,'0');
+const hx=v=>v.toString(16).toUpperCase().padStart(2,'0');
+const rnd=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+const box=(x,y,w,h,c=C.line,o={})=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.r??5}" fill="${o.fill||C.block}" stroke="${c}" stroke-width="${o.sw||1.5}"${o.dash?` stroke-dasharray="${o.dash}"`:''}${o.op!=null?` opacity="${o.op}"`:''}/>`;
+const txt=(x,y,s,cls='',o={})=>`<text x="${x}" y="${y}" class="${cls}"${o.a?` text-anchor="${o.a}"`:''}${o.c||o.s?` style="${o.c?`fill:${o.c};`:''}${o.s?`font-size:${o.s}px`:''}"`:''}${o.op!=null?` opacity="${o.op}"`:''}>${s}</text>`;
+const poly=p=>p.map(q=>q.join(',')).join(' ');
+const wire=(p,c=C.line,w=2)=>`<polyline points="${poly(p)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+function along(p,k){
+  const L=[];let sum=0;
+  for(let i=1;i<p.length;i++){const d=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);L.push(d);sum+=d}
+  let r=clamp(k)*sum;const done=[p[0]];
+  for(let i=0;i<L.length;i++){
+    if(r<=L[i]){const f=L[i]?r/L[i]:0;const q=[p[i][0]+(p[i+1][0]-p[i][0])*f,p[i][1]+(p[i+1][1]-p[i][1])*f];done.push(q);return{q,done}}
+    r-=L[i];done.push(p[i+1]);
+  }
+  return{q:p[p.length-1],done};
+}
+const pill=(x,y,s,c)=>{const w=s.length*7.3+14;x=clamp(x,w/2+4,396-w/2);return `<rect x="${x-w/2}" y="${y-11}" width="${w}" height="22" rx="4" fill="${C.bg}" stroke="${c}" stroke-width="1.5"/>`+txt(x,y+4.2,s,'m',{a:'middle',c})};
+/* a lit trace with a pulse at its head; hidden before it starts, line stays lit after it lands */
+function flow(p,k,c=C.cyan,label){
+  if(k<=0)return'';
+  const a=along(p,k);let s=wire(a.done,c,2.5);
+  if(k<1)s+=label?pill(a.q[0],a.q[1],label,c):`<circle cx="${a.q[0]}" cy="${a.q[1]}" r="9" fill="${c}" opacity=".25"/><circle cx="${a.q[0]}" cy="${a.q[1]}" r="4.5" fill="${c}"/>`;
+  return s;
+}
+const dots=(p,t,n,c)=>{let s='';for(let i=0;i<n;i++){const q=along(p,(t+i/n)%1).q;s+=`<circle cx="${q[0]}" cy="${q[1]}" r="4" fill="${c}"/>`}return s};
+const lock=(x,y,c,open)=>`<g transform="translate(${x},${y})" fill="none" stroke="${c}" stroke-width="2"><path d="M-4,-1 V-5 a4,4 0 0 1 8,0 ${open?'':'V-1'}"/><rect x="-7" y="-1" width="14" height="10" rx="2" fill="${c}"/></g>`;
+const keyIcon=(x,y,c)=>`<g transform="translate(${x},${y})" fill="none" stroke="${c}" stroke-width="2.5"><circle cx="0" cy="0" r="6"/><path d="M6,0 H24 M18,0 V6 M23,0 V5"/></g>`;
+
+/* ================= MODULE 1: BOOTLOADER ================= */
+const W1={rst:[[174,62],[226,62]],cpuBoot:[[300,112],[300,178]],cpuApp:[[376,62],[387,62],[387,336],[376,336]],
+  flag:[[70,146],[70,178]],chk:[[200,250],[200,280]],inn:[[70,438],[70,412],[14,412],[14,214],[24,214]]};
+function draw1(key,t,f){
+  const up=f.update,bad=f.corrupt;
+  let s='',pc='- - -',where='',flag=up?1:0,ps='Power good',psc=C.dim,cpuS='',bootS='Idle',bootC=C.line,appS='',appC=C.line,ifS='No activity',ifC=C.line,over='';
+  let cells=Array(8).fill('v1');
+  const v2=()=>{cells=cells.map((_,i)=>bad&&i===5?'??':'v2')};
+  const lit={};
+  const wfx=(n,k,c,l)=>{over+=flow(W1[n],k,c,l)};
+  const scan=(a,b,isBad)=>{const k=seg(t,a,b);
+    if(k>0&&k<1)over+=`<rect x="${32+k*328}" y="306" width="6" height="40" rx="2" fill="${C.cyan}" opacity=".85"/>`;
+    cells.forEach((_,i)=>{if(k*8>i+.6)lit[i]=(isBad&&i===5)?C.red:C.green});return k};
+  if(key==='por'||key==='reboot'){
+    const a=seg(t,.05,.35),b=seg(t,.45,.8);
+    if(key==='reboot'){v2();flag=0}
+    ps=a>0?(a<1?'Releasing reset':'Reset released'):(key==='reboot'?'Reset requested':'Voltage rising');psc=C.cyan;
+    wfx('rst',a,C.cyan);cpuS=a>=1?'Fetch reset vector':'Held in reset';
+    wfx('cpuBoot',b,C.cyan,b<1?'PC':null);
+    if(b>=1){pc='0x0800_0194';where='boot';bootS='Running from reset vector';bootC=C.cyan}
+    appS=key==='reboot'?'New image, not started yet':'Not started yet';
+  }else if(key==='check'){
+    pc='0x0800_0210';where='boot';bootC=C.cyan;cpuS='Running bootloader';
+    wfx('flag',seg(t,.05,.35),C.cyan);const k=seg(t,.4,.8);
+    over+=flow([...W1.inn].reverse(),k,C.cyan);
+    ifS=k>=1?'Nothing waiting':'Listening';ifC=k>=1?C.line:C.cyan;
+    bootS=k>=1?'No update: continue booting':'Any new firmware?';appS='Waiting for the check';
+  }else if(key==='integ'||key==='upverify'){
+    if(key==='upverify'){v2()}
+    pc='0x0800_0388';where='boot';bootC=C.cyan;cpuS='Running bootloader';
+    wfx('chk',seg(t,.02,.2),C.cyan);
+    const k=scan(.22,.75,bad);bootS='Checking header and checksum';
+    if(k>=1){appC=bad?C.red:C.green;appS=bad?'Checksum mismatch':'Valid image';bootS=bad?'Image rejected':'Image accepted';bootC=bad?C.red:C.green;
+      if(key==='upverify'&&!bad&&t>.85){flag=0;bootS='Image accepted, flag cleared'}}
+    else appS='Being read, not run';
+  }else if(key==='jump'||key==='jump2'){
+    if(key==='jump2'){v2();flag=0}
+    where='boot';pc='0x0800_0400';cpuS='Leaving bootloader';bootS='Stack pointer and vectors set';bootC=C.cyan;
+    if(key==='jump2'){wfx('chk',seg(t,.02,.12),C.green)}
+    cells.forEach((_,i)=>lit[i]=C.green);
+    const k=seg(t,.2,.7);wfx('cpuApp',k,C.cyan,k<1?'PC':null);
+    appC=C.green;appS='Valid image';
+    if(k>=1){pc='0x0800_8194';where='app';cpuS='Running application';appS=(key==='jump2'?'v2':'v1')+' running';bootS='Done until next reset';bootC=C.line}
+  }else if(key==='recover'){
+    if(up)v2();lit[5]=C.red;
+    pc='0x0800_0520';where='boot';bootC=C.cyan;cpuS='Running bootloader';bootS='Recovery mode';appC=C.red;appS='Blocked: will not be started';
+    const k=seg(t,.1,.5);over+=flow([...W1.inn].reverse(),k,C.cyan);
+    ifC=C.cyan;ifS=k>=1?'Requesting a good image':'Opening the link';
+    over+=`<g stroke="${C.red}" stroke-width="3"><path d="M381,280 l12,12 M393,280 l-12,12"/></g>`;
+  }else if(key==='found'){
+    pc='0x0800_0210';where='boot';bootC=C.cyan;cpuS='Running bootloader';
+    wfx('flag',seg(t,.05,.3),C.cyan);const k=seg(t,.4,.8);
+    wfx('inn',k,C.cyan,k<1?'header':null);ifC=C.cyan;ifS='Firmware v2 waiting';
+    bootS=k>=1?'Header OK: enter update mode':'Flag is 1: look for firmware';appS='Old image still in place';
+  }else if(key==='write'){
+    pc='0x0800_0640';where='boot';bootC=C.cyan;cpuS='Running bootloader';ifC=C.cyan;
+    const n=8,at=i=>.24+i*.085;let done=0;
+    cells=cells.map((_,i)=>{if(t>=at(i)){done++;return bad&&i===5?'??':'v2'}return t>.12?'FF':'v1'});
+    cells.forEach((c,i)=>{if(c==='FF'||(t>=at(i)&&t<at(i)+.08))lit[i]=C.amber});
+    over+=wire(W1.inn,C.cyan,2.5);
+    for(let i=0;i<n;i++){const k=seg(t,at(i)-.2,at(i)-.03);if(k>0&&k<1){const q=along(W1.inn,k).q,c=bad&&i===5?C.red:C.cyan;
+      over+=`<rect x="${q[0]-7}" y="${q[1]-7}" width="14" height="14" rx="2" fill="${c}"/>`}
+      const j=seg(t,at(i)-.04,at(i));if(j>0&&j<1)over+=flow(W1.chk,j,C.amber)}
+    ifS=done<8?'Sending encrypted chunks':'All chunks sent';bootS=done<8?'Decrypt, then write':'8 of 8 chunks written';
+    appC=done<8?C.amber:C.line;appS=t<=.12?'Erasing old image':done<8?`Writing: ${done} of 8`:'Written, not trusted yet';
+  }
+  s+=box(6,14,388,412,C.line,{fill:C.off,r:8});
+  for(const k in W1)s+=wire(W1[k]);
+  s+=box(24,28,150,64,ps==='Power good'?C.line:C.cyan)+txt(34,48,'Power / reset','t')+txt(34,70,ps,'',{c:psc});
+  s+=box(226,28,150,84,C.cyan)+txt(236,48,'CPU core','t')+txt(236,70,'PC '+pc,'m',{c:C.cyan})+txt(236,94,cpuS,'d');
+  s+=box(24,108,150,38,flag?C.cyan:C.line)+txt(34,132,'Boot flag','t')+txt(162,132,flag,'m',{a:'end',c:flag?C.cyan:C.dim,s:15});
+  s+=box(24,178,352,72,bootC,{sw:where==='boot'?2.5:1.5})+txt(34,198,'Bootloader (immutable)','t')+txt(366,198,'0x0800_0000','m d',{a:'end'})+txt(34,220,bootS,'',{c:bootC===C.line?C.dim:bootC})+lock(42,236,C.dim)+txt(56,242,'Write-protected','d');
+  s+=box(24,280,352,124,appC,{sw:where==='app'?2.5:1.5})+txt(34,298,'Application firmware','t')+txt(366,298,'0x0800_8000','m d',{a:'end'});
+  cells.forEach((c,i)=>{const x=34+i*41.6,col=lit[i]||C.line;s+=box(x,310,38,32,col,{r:3,fill:C.off})+txt(x+19,330,c,'m',{a:'middle',c:c==='??'&&lit[i]===C.red?C.red:c==='FF'?C.amber:C.ink})});
+  s+=txt(34,370,appS,'',{c:appC===C.line?C.dim:appC});
+  s+=txt(34,392,'8 firmware chunks; FF means erased','d');
+  if(where)s+=pill(where==='boot'?338:346,where==='boot'?228:366,'◀ PC',C.cyan);
+  s+=box(24,438,352,50,ifC)+txt(34,458,'External update interface','t')+txt(366,458,'UART / USB / OTA','d',{a:'end'})+txt(34,478,ifS,'',{c:ifC===C.line?C.dim:ifC});
+  return s+over;
+}
+const S1={
+ por:['Power-on reset','The reset controller waits for stable voltage, then releases the CPU. The program counter (PC) lands in the bootloader, not the app.','The CPU can only start from an address fixed in hardware. Pointing it at protected code guarantees a known-good start.'],
+ check:['Check for an update','The bootloader reads the boot flag and looks at the update interface. The flag is 0 and nothing is waiting.','Firmware is safest to replace before it runs. After handoff, the app would be erasing the code it is executing.'],
+ integ:['Check the application','The bootloader reads the app header and computes a checksum over the whole image. Both match.','Flash may be blank or half-written. Jumping into bad code would crash the chip with nothing left to rescue it.'],
+ jump:['Hand off to the application','The bootloader loads the app’s stack pointer and vector table, then the PC jumps to the app’s entry point.','The app expects a clean start, as if it had booted by itself. The bootloader stays idle until the next reset.'],
+ integBad:['Integrity check fails','Chunk 6 has damaged bytes, so the computed checksum does not match the one in the header.','The bootloader treats the app as data until it passes. One wrong bit is enough to reject the image.'],
+ recover:['Stay in recovery','The jump is blocked. The PC stays in the bootloader, which asks for a fresh image over the update interface.','Because the bootloader was never overwritten, the device can still be repaired. It is not bricked.'],
+ found:['Update found','The boot flag is 1, so the bootloader takes the update path. A package header arrives and is checked first.','The header gives version, size and target. Checking it early avoids erasing a working app for an unusable file.'],
+ write:['Stream and overwrite','Encrypted chunks arrive one by one. The bootloader decrypts each and writes it over the erased app region.','RAM is usually too small for a full image, so it goes in pieces. Write protection keeps the bootloader untouched.'],
+ upverify:['Verify the new image','The bootloader reads back everything it wrote and checks it. Only then does it clear the boot flag.','If power fails before this point, the flag is still 1, so the next boot simply retries the update.'],
+ upverifyBad:['New image fails its check','Chunk 6 was damaged on the way in, so the check over the new image fails. The boot flag stays at 1.','Arriving is not the same as being correct. The image is checked in flash, where it will actually run.'],
+ reboot:['Reboot','The bootloader requests a reset. The PC returns to the same fixed reset vector.','A reset returns peripherals and RAM to a known state, so nothing from the update leaks into the new app.'],
+ jump2:['Run the new application','With the flag at 0, the normal path runs: a quick check, then the PC jumps into version 2.','The new app starts exactly as the old one did. Updated or not, every boot passes through the bootloader.']
+};
+const M1={tab:'Bootloader',view:'0 0 400 496',draw:draw1,
+ toggles:[{id:'update',c:'var(--cyan)',label:'Trigger firmware update',hint:'New firmware arrives and replaces the app',jump:1},
+          {id:'corrupt',c:'var(--red)',label:'Corrupt the firmware',hint:'Damage one chunk and see what the check does',jump:2}],
+ note:'One app slot and Cortex-M style addresses. Many products keep two slots so the old app survives a failed update. A checksum only catches accidents; secure boot adds a signature check.',
+ steps:f=>f.update?(f.corrupt?['por','found','write',['upverify','upverifyBad'],'recover']:['por','found','write','upverify','reboot','jump2'])
+   :(f.corrupt?['por','check',['integ','integBad'],'recover']:['por','check','integ','jump']),text:S1};
+
+/* ================= MODULE 2: FLASH ================= */
+const BASE=[0x12,0x9C,0x5A,0x07,0xE1,0x3D,0x80,0x64],WANT=0xC3,TGT=2;
+const NEWB=BASE.map((b,i)=>i===TGT?WANT:b);
+const bitOf=(v,c)=>(v>>(7-c))&1;
+const colAt=c=>.25+c*.06, rowAt=r=>(r<4?.22+r*.06:.6+(r-4)*.06);
+function bytes2(key,t,f){
+  if(f.cut&&f.snap)return f.snap;
+  if(key==='store'||key==='read')return BASE.slice();
+  const b=BASE.slice();
+  if(key==='rule'){let v=b[TGT];for(let c=0;c<8;c++)if(t>colAt(c)&&!bitOf(WANT,c))v&=~(1<<(7-c));b[TGT]=v;return b}
+  b[TGT]=BASE[TGT]&WANT;
+  if(key==='erase')return t<.6?b:Array(8).fill(255);
+  return NEWB.map((v,r)=>t>rowAt(r)?v:255);
+}
+function draw2(key,t,f){
+  const B=bytes2(key,t,f);let s='',over='';
+  let v=3.3,cpu='Running',cpuC=C.cyan,ram=['loop_count = 17','temp = 23.5 °C'],ramC=C.cyan,ramT=C.ink,cfgC=C.cyan,cap='',capC=C.dim,want=false,appC=C.line,bootC=C.line;
+  const P={app:[[176,91],[204,91],[204,50],[232,50]],cfg:[[176,139],[204,139],[204,50],[232,50]],ram:[[308,72],[308,92]],wr:[[232,125],[204,125],[204,139],[176,139]]};
+  const noise=n=>{const g='0123456789ABCDEF?#%';let o='';for(let i=0;i<14;i++)o+=g[Math.floor(rnd(n*31+i)*g.length)];return o};
+  let rowC={},cellC=()=>null;
+  if(key==='store'){
+    over+=dots(P.app,t*2,3,C.cyan)+dots(P.ram,t*2,1,C.cyan);appC=C.cyan;
+    ram=['loop_count = '+(17+Math.floor(t*20)),'temp = 23.5 °C'];cap='Flash holds steady while RAM keeps changing';
+  }else if(key==='read'){
+    const k=Math.min(3,Math.floor(t*4)),p=t>=1?1:(t*4)%1;rowC[k]=C.cyan;
+    over+=flow(P.cfg,seg(p,0,.75),C.cyan,p<.75?hex(B[k]):null);
+    cpu=p>=.75||k>0?'Got '+hex(B[p>=.75?k:k-1]):'Requesting';cap='Reading '+hex(0x0800F000+k,8).replace(/(....)$/,'_$1')+'. No cell changes.';
+  }else if(key==='rule'){
+    want=true;rowC[TGT]=C.amber;cfgC=C.amber;over+=flow(P.wr,seg(t,0,.2),C.amber);cpu='Write 0xC3';
+    cellC=(r,c)=>r===TGT&&t>colAt(c)?(bitOf(BASE[TGT],c)===0&&bitOf(WANT,c)===1?C.red:bitOf(BASE[TGT],c)!==bitOf(WANT,c)?C.amber:null):null;
+    if(t>.75){cap='Got 0x42, not 0xC3: two bits cannot go 0 to 1';capC=C.red}else cap='Trying to change 0x5A to 0xC3 in place';
+  }else if(key==='erase'){
+    cfgC=C.amber;cpu='Erase sector';ram=['sector copy:','8 bytes, edited'];const k=seg(t,.1,.6);
+    cellC=()=>C.amber;cap=t<.6?'High voltage builds up across the whole sector':'Every bit is 1. Every byte is 0xFF.';capC=C.amber;
+    over+=`<rect x="58" y="${212}" width="${252*k}" height="4" fill="${C.amber}"/>`;
+  }else if(key==='prog'){
+    cfgC=C.amber;cpu='Program pages';ram=['sector copy:','8 bytes, edited'];over+=flow(P.wr,t<.5?seg(t,0,.2):seg(t,.5,.6),C.amber);
+    cellC=(r,c)=>t>rowAt(r)&&t<rowAt(r)+.15&&!bitOf(NEWB[r],c)?C.amber:null;
+    if(t>.92){rowC[TGT]=C.green;cap='Byte +2 is now 0xC3 and the rest is restored';capC=C.green}else{cap=t<.55?'Page 0: pulling chosen bits down to 0':'Page 1: pulling chosen bits down to 0';capC=C.amber}
+  }else if(key==='drop'){
+    const k=seg(t,.1,.5);v=3.3*(1-k);cpu=k>.4?'Off':'Brown-out';cpuC=k>.4?C.line:C.red;
+    if(k>.3){ram=[noise(Math.floor(t*14)),noise(Math.floor(t*14)+50)];ramC=C.red;ramT=C.red}
+    if(t>.8){ram=['(blank)','(blank)'];ramT=C.dim}cap='RAM is losing its contents. Flash is not.';capC=C.red;cfgC=C.line;
+  }else if(key==='dark'){
+    v=0;cpu='Off';cpuC=C.line;ram=['(blank)','(blank)'];ramC=C.line;ramT=C.dim;cfgC=C.green;appC=bootC=C.green;
+    const r0=Math.floor(t*8);if(t<1)rowC[r0]=C.green;else for(let r=0;r<8;r++)rowC[r]=C.green;cap='0.0 V, and every flash bit is still in place';capC=C.green;
+  }else if(key==='back'){
+    v=3.3*seg(t,.05,.3);cpu=t<.35?'Held in reset':t<.75?'Booting from flash':'Running';cpuC=t<.35?C.line:C.cyan;
+    if(t<.65){ram=v>1?[noise(3),noise(53)]:['(blank)','(blank)'];ramT=C.dim;ramC=C.line}else ram=['loop_count = 0','temp = not read'];
+    if(t>.35){over+=flow(P.app,seg(t,.38,.6),C.cyan);over+=flow(P.ram,seg(t,.6,.7),C.cyan);appC=C.cyan}
+    cap=t<.65?'RAM wakes up holding garbage':'Startup code has set RAM up again';
+  }
+  s+=txt(16,20,'Flash (non-volatile)','t')+txt(384,20,'VDD '+v.toFixed(1)+' V','m',{a:'end',c:v<2.5?C.red:C.green,s:13});
+  for(const k of['app','cfg','ram','wr'])s+=wire(P[k]);
+  s+=box(16,28,160,32,bootC)+txt(26,48,'Bootloader');
+  s+=box(16,64,160,50,appC)+txt(26,86,'App slot')+txt(26,104,'code and constants','d');
+  s+=box(16,118,160,42,cfgC,{sw:2})+txt(26,136,'Config data')+txt(26,152,'0x0800_F000','m d');
+  s+=box(232,28,152,44,cpuC)+txt(242,46,'CPU','t')+txt(242,64,cpu,'',{c:cpuC===C.line?C.dim:cpuC});
+  s+=box(232,92,152,68,ramC)+txt(242,109,'RAM (volatile)','t')+txt(242,129,ram[0],'m',{c:ramT})+txt(242,148,ram[1],'m',{c:ramT});
+  s+=`<path d="M16,160 L16,182 M176,160 L384,182" stroke="${C.line}" stroke-dasharray="3 4" fill="none"/>`;
+  s+=box(8,182,384,want?278:246,C.line,{fill:C.off});
+  s+=txt(18,202,'One sector, zoomed in: 2 pages, 8 bytes','t');
+  for(let p=0;p<2;p++){const y=p?314:220;s+=`<path d="M30,${y} h-4 v88 h4" stroke="${C.dim}" fill="none"/>`+`<text transform="translate(21,${y+44}) rotate(-90)" text-anchor="middle" class="d">Page ${p}</text>`}
+  B.forEach((b,r)=>{const y=(r<4?220:226)+r*22,rc=rowC[r];
+    s+=txt(35,y+15,'+'+r,'m d');
+    for(let c=0;c<8;c++){const bit=bitOf(b,c),cc=cellC(r,c)||rc;
+      s+=`<rect x="${58+c*31.5}" y="${y}" width="30" height="20" rx="2" fill="${bit?'#1d3d48':C.bg}" stroke="${cc||C.line}" stroke-width="${cc?2:1}"/>`+txt(73+c*31.5,y+14.5,bit,'m',{a:'middle',c:bit?C.ink:C.dim})}
+    s+=txt(384,y+15,hex(b),'m',{a:'end',c:rc||C.ink})});
+  let cy=446;
+  if(want){s+=txt(18,427,'Want','d');for(let c=0;c<8;c++){const col=cellC(TGT,c);s+=`<rect x="${58+c*31.5}" y="412" width="30" height="20" rx="2" fill="none" stroke="${col||C.dim}" stroke-dasharray="3 2"/>`+txt(73+c*31.5,426.5,bitOf(WANT,c),'m',{a:'middle',c:col||C.ink})}s+=txt(384,427,hex(WANT),'m',{a:'end'});cy=450}
+  s+=txt(200,want?cy:449,cap,'',{a:'middle',c:capC,s:13});
+  return s+over;
+}
+const S2={
+ store:['Flash keeps, RAM changes','Code and settings sit in flash. The CPU fetches instructions from it and keeps working variables in RAM.','Flash traps charge in each cell, so it needs no power to remember. RAM is quicker to change but needs constant power.'],
+ read:['Fast random read','The CPU asks for one address at a time and gets that byte straight back. The stored bits do not change.','A read only senses whether a cell conducts. That is quick enough to run code directly from NOR flash.'],
+ rule:['Writes only turn 1 into 0','We try to change 0x5A to 0xC3 in place. Amber bits drop to 0 as asked. Red bits needed 0 to 1 and stayed at 0.','Programming can only add charge to a cell, which makes it read 0. No write can take the charge out again.'],
+ erase:['Erase the whole sector','The new contents are held in RAM. The flash controller then resets all 64 bits here to 1 at the same moment.','Cells in a sector share an erase line, so one byte cannot be erased alone. Erasing takes milliseconds and wears the cells.'],
+ prog:['Program the pages','The controller writes the edited copy back a page at a time, pulling only the needed bits down to 0.','From all 1s, any value can be made using only 1-to-0 changes. That is why erase always comes first.'],
+ drop:['Power is cut','The supply falls to zero. The CPU stops, and RAM dissolves into noise and then nothing.','RAM cells are tiny circuits that must stay powered to hold a value. No voltage means no data.'],
+ dark:['Flash still holds','With no supply at all, every flash bit is exactly as it was when the power went.','The charge is sealed behind insulation and lasts for years. The danger is losing power during an erase or write, which can leave a sector half-done.'],
+ back:['Power returns','The CPU boots from flash. RAM starts as garbage until startup code fills it in from flash.','Anything that must survive a restart has to be saved to flash first. The loop count was only in RAM, so it starts at 0.']
+};
+const M2={tab:'Flash memory',view:'0 0 400 464',draw:draw2,
+ toggles:[{id:'cut',c:'var(--red)',label:'Cut power',hint:'Cuts the supply at this exact moment, then restores it',jump:0}],
+ note:'This is NOR flash, the type inside most microcontrollers. Real sectors run from about 1 KB to 128 KB, not 8 bytes. Many chips also refuse a second write to the same word and raise an error instead.',
+ steps:f=>f.cut?['drop','dark','back']:['store','read','rule','erase','prog'],text:S2};
+
+/* ================= MODULE 3: SECURITY CHIP ================= */
+const PLAIN=[...'RUN APP!'].map(c=>c.charCodeAt(0)),KS=[0xA7,0x3C,0xE9,0x51,0x0D,0xB8,0x66,0xF2];
+const CIPH=PLAIN.map((b,i)=>b^KS[i]);
+const TAMP=CIPH.map((b,i)=>i===2?0x00:i===5?0xFF:b);
+const W3={toBus:[[91,128],[91,238],[300,238],[300,324]],mem:[[166,74],[234,74]],read:[[234,74],[166,74]],priv:[[178,374],[214,374]],tapB:[[270,226],[270,200]],tapF:[[340,150],[340,128]],inj:[[330,200],[330,238],[300,238],[300,324]]};
+W3.back=[...W3.toBus].reverse();
+function draw3(key,t,f){
+  const A=f.attack;let s='',over='',open=false,gateC=C.dim,mem=A?TAMP:CIPH,memS='Scrambled',memC=C.line,mcu='Cannot read memory',mcuC=C.line,
+    eng=['Idle',''],engC=C.line,privC=C.green,res='',resC=C.dim,att=['Watching the bus',''],busC=C.line,plain=false,glow=false,bad=A;
+  if(key==='locked'){
+    const k=seg(t,.1,.4),r=seg(t,.45,.65);mcu='Asks for code';mcuC=C.cyan;
+    over+=flow([[166,74],[184,74]],k,C.cyan);if(k>=1){gateC=C.red;mcu='Blocked at the gate'}
+    if(r>0)memS='Encrypted, unreadable';res='Waiting for a request';
+  }else if(key==='request'){
+    const k=seg(t,.05,.35),j=seg(t,.45,.9);mcuC=C.cyan;busC=C.cyan;mcu=j>0?'Sends signed request':'Gets a fresh nonce';
+    over+=j>0?flow(W3.toBus,j,C.cyan,j<1?'hash + sealed key':null):flow(W3.back,k,C.cyan,k<1?'nonce':null);
+    eng=j>=1?['Request received','']:['Nonce issued',''];engC=C.cyan;res='One nonce, one request';
+  }else if(key==='silicon'){
+    glow=true;engC=C.cyan;const a=seg(t,.05,.25),b=seg(t,.35,.6);mcu='Waiting';
+    eng=a<1?['Checking hash','']:b<1?['Hash 9F3A matches','Unsealing key']:['Hash 9F3A matches','Memory key ready'];
+    if(a>=1)over+=flow(W3.priv,b,C.green);if(b>=1)engC=C.green;res='Private key works in here and stays in here';resC=C.green;
+  }else if(key==='unlock'){
+    const k=seg(t,.05,.5),g=seg(t,.55,.65),r=seg(t,.7,.95);engC=C.green;eng=['Approved','Reply re-encrypted'];busC=C.green;res='Only the session reply leaves the chip';resC=C.green;
+    over+=flow(W3.back,k,C.green,k<1?'encrypted reply':null);mcuC=k>=1?C.green:C.line;mcu=k>=1?'Opens reply':'Waiting';
+    if(g>0){open=true;gateC=C.green;memC=C.green;memS='Decrypted on read';plain=t>.62;over+=flow(W3.read,r,C.green);if(r>=1)mcu='Running code'}
+  }else if(key==='tap'){
+    const a=seg(t,.05,.3),b=seg(t,.4,.6);over+=flow([...W3.tapB].reverse(),a,C.red)+flow(W3.tapF,b,C.red);busC=a>=1?C.red:C.line;
+    bad=b>=1;mem=bad?TAMP:CIPH;att=[a>=1?'Probe on the bus':'Attaching probe',bad?'2 bytes changed':''];memC=bad?C.red:C.line;memS=bad?'Tampered':'Scrambled';mcu='Not booted yet';res='Waiting for a request';
+  }else if(key==='sniff'){
+    const j=seg(t,.05,.55),c=seg(t,.45,.65);mcuC=C.cyan;busC=C.red;mcu='Sends signed request';memC=C.red;memS='Tampered';
+    over+=flow(W3.toBus,j,C.cyan,j<1?'hash + sealed key':null)+wire([...W3.tapB],C.red,2.5)+flow(W3.tapB,c,C.red);
+    att=c>=1?['Got: sealed bytes','Private key: none']:['Recording','']; if(j>=1){eng=['Request received',''];engC=C.cyan}res='Private key is not on the bus';resC=C.green;
+  }else if(key==='mismatch'){
+    glow=true;memC=C.red;memS='Tampered';busC=C.red;mcu='Waiting';const a=seg(t,.1,.5);att=['Has sealed bytes','Cannot open them'];
+    engC=a<1?C.cyan:C.red;eng=a<1?['Checking hash','']:['Got 41C7','Expected 9F3A'];res=a<1?'Comparing with the stored value':'Mismatch: private key is not used';resC=a<1?C.dim:C.red;
+  }else if(key==='deny'){
+    const k=seg(t,.05,.55);engC=C.red;eng=['Refused','No key released'];busC=C.red;memC=C.red;memS='Tampered and locked';att=['Sees: DENIED',''];
+    over+=flow(W3.back,k,C.red,k<1?'DENIED':null);mcu=k>=1?'Stops the boot':'Waiting';mcuC=k>=1?C.red:C.line;gateC=k>=1?C.red:C.dim;res='Memory stays locked';resC=C.red;
+  }else if(key==='replay'){
+    const k=seg(t,.05,.5);memC=C.red;memS='Tampered and locked';busC=C.red;mcu='Boot stopped';gateC=C.red;att=k<1?['Replays the old','request']:['Replay rejected','Still no key'];
+    over+=flow(W3.inj,k,C.red,k<1?'old request':null);engC=k>=1?C.red:C.line;eng=k>=1?['Old nonce','Refused']:['Expects new nonce',''];res=k>=1?'A recorded request works only once':'Checking the request';resC=k>=1?C.red:C.dim;
+  }
+  s+=wire(W3.toBus.slice(0,2))+wire([[300,238],[300,324]])+wire(W3.mem);
+  s+=box(16,20,150,108,mcuC)+txt(26,40,'Main MCU','t')+txt(26,64,mcu,'',{c:mcuC===C.line?C.dim:mcuC})+txt(26,112,'No private key here','d');
+  s+=box(234,20,150,108,memC)+txt(244,40,'Protected flash','t');
+  mem.forEach((b,i)=>{const x=242+(i%4)*34,y=48+(i>>2)*26,tm=bad&&(i===2||i===5);
+    s+=box(x,y,32,23,plain?C.green:tm?C.red:C.line,{r:2,fill:C.off})+txt(x+16,y+16,plain?(PLAIN[i]===32?'␣':String.fromCharCode(PLAIN[i])):hx(b),'m',{a:'middle',c:plain?C.green:tm?C.red:C.dim})});
+  s+=txt(244,120,memS,'',{c:memC===C.line?C.dim:memC});
+  s+=`<rect x="4" y="226" width="392" height="24" rx="3" fill="${C.off}" stroke="${busC}" stroke-width="1.5" stroke-dasharray="6 4"/>`+wire([[14,238],[386,238]]);
+  s+=txt(16,270,'Exposed system bus (untrusted)','t',{c:busC===C.red?C.red:C.ink});
+  s+=`<rect x="12" y="288" width="376" height="176" rx="10" fill="none" stroke="${glow?C.green:C.line}" stroke-width="1.5" stroke-dasharray="2 4"/>`+box(18,294,364,164,glow?C.green:C.dim,{sw:glow?4:3,fill:C.off});
+  s+=wire([[300,288],[300,324]])+txt(30,315,'Security chip (secure element)','t');
+  s+=box(30,326,148,96,privC,{sw:2})+keyIcon(48,344,C.green)+txt(80,348,'Private key','t')+txt(40,374,'Hardware-Locked:','',{c:C.green})+txt(40,390,'Never Leaves','',{c:C.green})+txt(40,406,'Silicon.','',{c:C.green});
+  s+=wire(W3.priv)+box(214,326,156,96,engC)+txt(224,346,'Crypto engine','t')+txt(224,372,eng[0],'',{c:engC===C.line?C.dim:engC})+txt(224,392,eng[1],'',{c:engC===C.line?C.dim:engC});
+  s+=txt(30,444,res,'',{c:resC});
+  s+=over;
+  s+=`<circle cx="200" cy="74" r="17" fill="${C.bg}" stroke="${gateC}" stroke-width="2"/>`+lock(200,72,gateC,open)+txt(200,108,open?'Open':'Locked','',{a:'middle',c:gateC});
+  if(A)s+=box(234,150,150,50,C.red)+txt(244,166,'Attacker','t',{c:C.red})+txt(244,181,att[0])+txt(244,195,att[1]);
+  return s;
+}
+const S3={
+ locked:['Memory starts locked','The MCU asks for code, but the gate is shut and the flash contents are encrypted. All it can see is scrambled bytes.','Anyone can unsolder a flash chip and read it. Encryption makes that copy useless without the key.'],
+ request:['Ask the security chip','The chip sends a random number, the nonce. The MCU replies with a hash of its flash and a sealed copy of the memory key.','The bus is exposed, so nothing secret may cross it in the clear. The nonce makes every request unique.'],
+ silicon:['The private key works inside','The chip checks the hash, then uses its private key to unseal the memory key. All of this happens behind its boundary.','The chip has no command to export the private key. Other parts can ask it to use the key, never to hand it over.'],
+ unlock:['Unlock the memory','The chip sends back the memory key, encrypted for this session only. The gate opens and the MCU can run the code.','The reply must be encrypted too. A key sent in the clear could be read straight off the bus.'],
+ tap:['An attacker gets in','A probe is clipped onto the system bus, and two bytes in flash are overwritten.','Board traces and external memory can be reached with cheap tools, so the design assumes this will happen.'],
+ sniff:['Sniffing the bus','The attacker records the whole request: a nonce, a hash and a sealed key. The private key is not in it.','A sealed key opens only with the private key, which never travels. The recording is just unreadable bytes.'],
+ mismatch:['The tampering shows up','Changed bytes give a different hash. The chip compares 41C7 with its stored 9F3A and stops there.','Even a one-bit edit changes the hash completely. The private key is used only after this check passes.'],
+ deny:['Access denied','The chip returns a refusal and no key. The gate stays shut and the MCU stops booting.','Without the memory key, the altered code cannot be decrypted or run. The failure is safe.'],
+ replay:['Replaying an old request','The attacker resends an earlier recording, hoping to pass as the MCU. Its nonce is out of date, so the chip refuses.','Each nonce is accepted once. The attacker cannot sign a new request, because the signing secret is inside the MCU.']
+};
+const M3={tab:'Security chip',view:'0 0 400 468',draw:draw3,
+ toggles:[{id:'attack',c:'var(--red)',label:'Simulate bus sniffing and flash tampering',hint:'Add an attacker with a probe and write access',jump:0}],
+ note:'The hash check is only as good as the code that computes it, so real designs start from immutable boot code and pair the MCU with the chip using a shared secret. Short hashes are for display; real ones are 256 bits.',
+ steps:f=>f.attack?['tap','sniff','mismatch','deny','replay']:['locked','request','silicon','unlock'],text:S3};
+
+/* ================= PLAYER ================= */
+const MODS=[M1,M2,M3],DUR=5200,$=id=>document.getElementById(id);
+const st=MODS.map(()=>({i:0,t:0,hold:0,flags:{}}));
+let cur=0,running=false,auto=false,last=0;
+const still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const list=()=>MODS[cur].steps(st[cur].flags).map(k=>Array.isArray(k)?{key:k[0],tx:k[1]}:{key:k,tx:k});
+const step=()=>list()[st[cur].i];
+const dwell=()=>{const x=MODS[cur].text[step().tx];return Math.max(2500,(x[1]+' '+x[2]).split(' ').length*270-(still?0:DUR))};
+function frame(){const m=MODS[cur],a=st[cur];$('svg').innerHTML=m.draw(step().key,a.t,a.flags);$('bar').style.transform=`scaleX(${a.t})`}
+function buttons(){const a=st[cur],n=list().length;$('play').textContent=running?'Pause':'Play';$('back').disabled=a.i===0;$('next').disabled=a.i===n-1&&a.t>=1&&!running}
+function ui(){
+  const m=MODS[cur],a=st[cur],L=list(),x=m.text[L[a.i].tx];
+  $('svg').setAttribute('viewBox',m.view);$('svg').setAttribute('aria-label',m.tab+' diagram: '+x[0]);
+  $('count').textContent=`Step ${a.i+1} of ${L.length}`;$('title').textContent=x[0];$('what').textContent=x[1];$('why').textContent=x[2];$('note').textContent=m.note;
+  [...$('tabs').children].forEach((b,i)=>{b.setAttribute('aria-selected',i===cur);b.tabIndex=i===cur?0:-1});
+  $('panel').setAttribute('aria-labelledby','tab'+cur);
+  const sig=cur+JSON.stringify(L);
+  if($('steps').dataset.sig!==sig){$('steps').dataset.sig=sig;$('steps').innerHTML=L.map((k,i)=>`<li><button data-i="${i}"><span>${i+1}</span><span>${m.text[k.tx][0]}</span></button></li>`).join('')}
+  [...$('steps').querySelectorAll('button')].forEach((b,i)=>i===a.i?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'));
+  if($('toggles').dataset.m!==String(cur)){$('toggles').dataset.m=cur;$('toggles').innerHTML=m.toggles.map((g,i)=>`<button class="toggle" role="switch" data-g="${i}" style="--tc:${g.c}"><span class="sw"></span><span><strong>${g.label}</strong><small>${g.hint}</small></span></button>`).join('')}
+  [...$('toggles').children].forEach((b,i)=>b.setAttribute('aria-checked',!!a.flags[m.toggles[i].id]));
+  buttons();frame();
+}
+function go(i,keepAuto){const a=st[cur];a.i=clamp(i,0,list().length-1);a.t=still?1:0;a.hold=0;if(!keepAuto)auto=false;running=still?auto:true;ui()}
+/* on a phone the toggles sit below the diagram, so bring the diagram back into view */
+function show(){if(innerWidth<860)$('panel').scrollIntoView({behavior:still?'auto':'smooth',block:'start'})}
+function tick(now){
+  const dt=Math.min(100,now-last);last=now;const a=st[cur];
+  if(running){
+    if(a.t<1){a.t=clamp(a.t+dt/DUR);frame();if(a.t>=1&&(!auto)){running=false;buttons()}}
+    else if(auto){a.hold+=dt;if(a.hold>=dwell()){if(a.i<list().length-1)go(a.i+1,true);else{running=auto=false;buttons()}}}
+    else{running=false;buttons()}
+  }
+  requestAnimationFrame(tick);
+}
+$('play').onclick=()=>{const a=st[cur];
+  if(running){running=auto=false;buttons();return}
+  auto=true;
+  if(a.t>=1)go(a.i<list().length-1?a.i+1:0,true);else{running=true;buttons()}};
+$('next').onclick=()=>{const a=st[cur];if(a.i<list().length-1)go(a.i+1);else{a.t=1;running=auto=false;ui()}};
+$('back').onclick=()=>go(st[cur].i-1);
+$('reset').onclick=()=>{st[cur]={i:0,t:0,hold:0,flags:{}};running=auto=false;ui()};
+$('steps').onclick=e=>{const b=e.target.closest('button');if(b){go(+b.dataset.i);show()}};
+$('toggles').onclick=e=>{const b=e.target.closest('button');if(!b)return;show();
+  const a=st[cur],g=MODS[cur].toggles[+b.dataset.g],on=!a.flags[g.id];
+  if(g.id==='cut'){
+    if(on){a.saved={i:a.i,t:a.t};a.flags.snap=bytes2(step().key,a.t,{});a.flags.cut=true;auto=true;go(0,true)}
+    else{const r=a.saved||{i:0,t:1};a.flags={};a.i=r.i;a.t=r.t;a.hold=0;running=auto=false;ui()}
+    return}
+  a.flags[g.id]=on;auto=true;go(on?g.jump:0,true)};
+MODS.forEach((m,i)=>{const b=document.createElement('button');b.id='tab'+i;b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-controls','panel');b.textContent=m.tab;b.onclick=()=>pick(i);$('tabs').append(b)});
+function pick(i){if(i===cur)return;cur=i;running=auto=false;const a=st[cur];if(a.t===0&&a.i===0)go(0);else ui()}
+$('tabs').onkeydown=e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();e.stopPropagation();const n=(cur+d+MODS.length)%MODS.length;pick(n);$('tab'+n).focus()};
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(e.key==='ArrowRight')$('next').click();else if(e.key==='ArrowLeft'&&st[cur].i>0)$('back').click()});
+go(0);requestAnimationFrame(n=>{last=n;tick(n)});
+</script>
+</body>
+</html>
